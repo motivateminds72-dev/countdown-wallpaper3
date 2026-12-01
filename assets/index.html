@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Countdown</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#eef2fa;--dim:#7d8aa8}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden}
+body{font-family:'Jost','Helvetica Neue',Helvetica,Arial,sans-serif;color:var(--ink)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.wrap{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(18vh + env(safe-area-inset-bottom,0px))}
+.row{display:flex;gap:9vw;align-items:flex-start}
+.cell{text-align:center;min-width:18vw}
+.num{font-weight:200;font-size:min(17vw,9vh);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-shadow:0 0 40px rgba(120,160,255,.25)}
+.lab{margin-top:1.6vh;font-weight:300;font-size:min(2.6vw,1.4vh);letter-spacing:.5em;text-indent:.5em;text-transform:uppercase;color:var(--dim)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="wrap"><div class="row">
+<div class="cell"><div class="num" id="y">0</div><div class="lab">Years</div></div>
+<div class="cell"><div class="num" id="m">0</div><div class="lab">Months</div></div>
+<div class="cell"><div class="num" id="d">0</div><div class="lab">Days</div></div>
+</div></div>
+<script>
+(function(){
+var T=new Date(2029,8,23);
+function addM(d,n){var r=new Date(d.getFullYear(),d.getMonth()+n,1);var last=new Date(r.getFullYear(),r.getMonth()+1,0).getDate();r.setDate(Math.min(d.getDate(),last));return r;}
+function calc(){
+  var n=new Date(),s=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  if(s>=T)return[0,0,0];
+  var M=(T.getFullYear()-s.getFullYear())*12+(T.getMonth()-s.getMonth());
+  if(addM(s,M)>T)M--;
+  var days=Math.round((T-addM(s,M))/864e5);
+  return[Math.floor(M/12),M%12,days];
+}
+var last="";
+function render(){
+  var v=calc(),k=v.join();
+  if(k===last)return;last=k;
+  document.getElementById('y').textContent=v[0];
+  document.getElementById('m').textContent=v[1];
+  document.getElementById('d').textContent=v[2];
+}
+render();
+setInterval(render,60000);
+document.addEventListener('visibilitychange',render);
+window.addEventListener('focus',render);
+var c=document.getElementById('c'),x=c.getContext('2d'),W,H,dpr,stars=[],parts=[],fog=[];
+function size(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  W=c.width=innerWidth*dpr;H=c.height=innerHeight*dpr;
+  stars=[];for(var i=0;i<140;i++)stars.push({x:Math.random()*W,y:Math.random()*H*.8,r:(Math.random()*1.1+.3)*dpr,p:Math.random()*6.28,s:.3+Math.random()*.9});
+  parts=[];for(var j=0;j<45;j++)parts.push({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.4+.4)*dpr,v:(.1+Math.random()*.25)*dpr,a:.1+Math.random()*.3});
+  fog=[];for(var k=0;k<5;k++)fog.push({x:Math.random()*W,y:H*(.1+Math.random()*.7),r:W*(.55+Math.random()*.4),v:(.05+Math.random()*.1)*dpr*(Math.random()<.5?-1:1),h:Math.random()<.5?220:235});
+}
+size();addEventListener('resize',size);
+function frame(t){
+  x.fillStyle='#000';x.fillRect(0,0,W,H);
+  var g=x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#020611');g.addColorStop(.55,'#040a1c');g.addColorStop(1,'#000');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  fog.forEach(function(f){
+    f.x+=f.v;if(f.x>W+f.r)f.x=-f.r;if(f.x<-f.r)f.x=W+f.r;
+    var rg=x.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r);
+    rg.addColorStop(0,'hsla('+f.h+',60%,40%,.10)');rg.addColorStop(1,'hsla('+f.h+',60%,20%,0)');
+    x.fillStyle=rg;x.fillRect(0,0,W,H);
+  });
+  stars.forEach(function(s){
+    var a=.35+.65*(.5+.5*Math.sin(t/1000*s.s+s.p));
+    x.globalAlpha=a*.8;x.fillStyle='#cfdcff';x.beginPath();x.arc(s.x,s.y,s.r,0,6.283);x.fill();
+  });
+  parts.forEach(function(p){
+    p.y-=p.v;if(p.y<-5){p.y=H+5;p.x=Math.random()*W;}
+    x.globalAlpha=p.a;x.fillStyle='#9fb6f0';x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fill();
+  });
+  x.globalAlpha=1;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
